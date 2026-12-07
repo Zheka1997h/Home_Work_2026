@@ -1,5 +1,5 @@
 public class EmployeeBook {
-
+    /*Класс Employeebook*/
     private final Employee[] employees = new Employee[10];
 
     public void printAllEmployees() {
