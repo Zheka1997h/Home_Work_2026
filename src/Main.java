@@ -1,4 +1,5 @@
 public class Main {
+    /*Класс Main*/
     public static void main(String[] args) {
 
        EmployeeBook book = new EmployeeBook();

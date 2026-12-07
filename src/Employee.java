@@ -1,5 +1,5 @@
 public class Employee {
-
+    /*Класс Employee*/
     private static int idCounter = 1;
 
     private final int id;
