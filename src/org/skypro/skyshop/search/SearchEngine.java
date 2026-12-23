@@ -1,34 +1,45 @@
 package org.skypro.skyshop.search;
 
-import java.util.LinkedList;
-import java.util.List;
-import java.util.TreeMap;
-import java.util.Map;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class SearchEngine {
-    // LinkedList — условно-нефиксированный список
-    private final List<Searchable> items = new LinkedList<>();
+
+    // Задание 1, Шаг 1: заменяем LinkedList на HashSet (без дубликатов)
+    private final Set<Searchable> items = new HashSet<>();
 
     public void add(Searchable item) {
         items.add(item);
     }
 
     /**
-     * Задание 2: поиск возвращает TreeMap<String, Searchable>,
-     * где ключ — уникальное имя объекта, значение — сам объект.
-     * TreeMap автоматически сортирует по ключу (имени) в алфавитном порядке.
+     * Задание 2, Шаг 1: возвращает TreeSet<Searchable> вместо TreeMap.
+     * Сортировка: сначала по убыванию длины имени, потом по натуральному порядку.
      */
-    public TreeMap<String, Searchable> search(String query) {
-        TreeMap<String, Searchable> results = new TreeMap<>();
+    public TreeSet<Searchable> search(String query) {
+        // Задание 2, Шаг 2: компаратор для сортировки
+        Comparator<Searchable> comparator = (o1, o2) -> {
+            // 1. Сравниваем по длине имени (от длинного к короткому — убывание)
+            int lengthCompare = Integer.compare(o2.getName().length(), o1.getName().length());
+
+            // 2. Если длины равны — сравниваем по натуральному порядку
+            if (lengthCompare == 0) {
+                return o1.getName().compareTo(o2.getName());
+            }
+
+            return lengthCompare;
+        };
+
+        TreeSet<Searchable> results = new TreeSet<>(comparator);
 
         for (Searchable item : items) {
             if (item == null) {
                 continue;
             }
             if (item.getSearchTerm().toLowerCase().contains(query.toLowerCase())) {
-                // Ключ — имя объекта. Если несколько объектов с одинаковым именем,
-                // последний перезапишет предыдущий (критерий: уникальный ключ)
-                results.put(item.getName(), item);
+                results.add(item);
             }
         }
 
@@ -37,7 +48,7 @@ public class SearchEngine {
 
     /**
      * Находит объект с максимальным количеством повторений подстроки search.
-     * Если ни одного вхождения не найдено — выбрасывает BestResultNotFound.
+     * Работает и с Set (for-each поддерживается).
      */
     public Searchable findBestMatch(String search) throws BestResultNotFound {
         Searchable best = null;
@@ -69,7 +80,7 @@ public class SearchEngine {
     }
 
     /**
-     * Алгоритм подсчёта вхождений подстроки через indexOf (по псевдокоду из задания).
+     * Алгоритм подсчёта вхождений подстроки через indexOf.
      */
     private int countOccurrences(String str, String substring) {
         int count = 0;

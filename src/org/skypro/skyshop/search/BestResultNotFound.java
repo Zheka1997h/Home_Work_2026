@@ -7,3 +7,5 @@ public class BestResultNotFound extends Exception {
         super("Не найдено подходящего результата для поискового запроса: '" + search + "'");
     }
 }
+
+/**/

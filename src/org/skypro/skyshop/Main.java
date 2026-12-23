@@ -11,15 +11,13 @@ import org.skypro.skyshop.search.SearchEngine;
 import org.skypro.skyshop.search.Searchable;
 
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.TreeSet;
 
 public class Main {
     public static void main(String[] args) {
 
         System.out.println("=== Проверки невалидных данных (IllegalArgumentException) ===\n");
 
-        // SimpleProduct — невалидные данные
         try { new SimpleProduct("", 100); }
         catch (IllegalArgumentException e) { System.out.println("SimpleProduct (пустое имя): " + e.getMessage()); }
 
@@ -35,7 +33,6 @@ public class Main {
         try { new SimpleProduct("Телефон", -50); }
         catch (IllegalArgumentException e) { System.out.println("SimpleProduct (отриц. цена): " + e.getMessage()); }
 
-        // DiscountedProduct — невалидные данные
         try { new DiscountedProduct("Ноутбук", 0, 10); }
         catch (IllegalArgumentException e) { System.out.println("DiscountedProduct (basePrice=0): " + e.getMessage()); }
 
@@ -48,11 +45,9 @@ public class Main {
         try { new DiscountedProduct("Ноутбук", 1000, 150); }
         catch (IllegalArgumentException e) { System.out.println("DiscountedProduct (скидка > 100): " + e.getMessage()); }
 
-        // FixPriceProduct — невалидное имя
         try { new FixPriceProduct(null); }
         catch (IllegalArgumentException e) { System.out.println("FixPriceProduct (null): " + e.getMessage()); }
 
-        // Article — невалидное имя
         try { new Article("  ", "текст"); }
         catch (IllegalArgumentException e) { System.out.println("Article (пробелы): " + e.getMessage()); }
 
@@ -62,7 +57,7 @@ public class Main {
         ProductBasket basket = new ProductBasket();
         basket.addProduct(new SimpleProduct("Хлеб", 50));
         basket.addProduct(new SimpleProduct("Молоко", 80));
-        basket.addProduct(new SimpleProduct("Хлеб", 50));  // дубликат — попадёт в тот же список по ключу "Хлеб"
+        basket.addProduct(new SimpleProduct("Хлеб", 50));
         basket.addProduct(new DiscountedProduct("Сыр", 200, 10));
         basket.addProduct(new FixPriceProduct("Жвачка"));
 
@@ -70,9 +65,8 @@ public class Main {
         basket.printBasket();
 
 
-        System.out.println("\n=== Удаление продукта по имени (remove по ключу) ===\n");
+        System.out.println("\n=== Удаление продукта по имени ===\n");
 
-        // Сценарий 1: удалить существующий продукт (все дубликаты)
         System.out.println("--- Удаляем 'Хлеб' (должно удалиться 2 шт.) ---");
         List<Product> removed = basket.removeByName("Хлеб");
 
@@ -85,7 +79,6 @@ public class Main {
         basket.printBasket();
 
 
-        // Сценарий 2: удалить несуществующий продукт
         System.out.println("\n--- Удаляем 'Шоколад' (его нет в корзине) ---");
         List<Product> removedEmpty = basket.removeByName("Шоколад");
 
@@ -102,10 +95,11 @@ public class Main {
         basket.printBasket();
 
 
-        System.out.println("\n=== Поиск возвращает TreeMap (отсортировано по именам) ===\n");
+        System.out.println("\n=== Задание 1: HashSet — дубликаты не добавляются ===\n");
 
         SearchEngine engine = new SearchEngine();
 
+        // Добавляем объекты с разными именами
         engine.add(new Article(
                 "Java для начинающих",
                 "Java — это язык программирования. Изучите Java с нуля."
@@ -122,27 +116,37 @@ public class Main {
         engine.add(new SimpleProduct("Python книга", 400));
         engine.add(new DiscountedProduct("Java курс", 1000, 20));
 
-        // Сценарий 1: поиск "Java" — результаты в алфавитном порядке по имени
-        System.out.println("--- Поиск 'Java' (TreeMap, отсортировано по имени) ---");
-        TreeMap<String, Searchable> javaResults = engine.search("Java");
-        System.out.println("Найдено уникальных имён: " + javaResults.size());
-        // values() возвращает коллекцию значений в порядке ключей (алфавитном)
-        for (Searchable item : javaResults.values()) {
-            System.out.println("  - " + item.getContentType() + ": " + item.getName());
+        // Попытка добавить дубликат — не добавится (equals/hashCode по name)
+        System.out.println("Добавляем дубликат 'Java книга'...");
+        engine.add(new SimpleProduct("Java книга", 999)); // тот же name — не добавится
+        System.out.println("Дубликат не добавлен (проверка через HashSet + equals/hashCode).\n");
+
+
+        System.out.println("=== Задание 2: TreeSet с компаратором ===\n");
+        System.out.println("Сортировка: от длинного имени к короткому, при равной длине — по алфавиту.\n");
+
+        // Сценарий 1: поиск "Java" — результаты отсортированы по компаратору
+        System.out.println("--- Поиск 'Java' (TreeSet, компаратор) ---");
+        TreeSet<Searchable> javaResults = engine.search("Java");
+        System.out.println("Найдено результатов: " + javaResults.size());
+        for (Searchable item : javaResults) {
+            System.out.println("  - [" + item.getName().length() + " симв.] "
+                    + item.getContentType() + ": " + item.getName());
         }
 
         // Сценарий 2: поиск "Python"
-        System.out.println("\n--- Поиск 'Python' (TreeMap, отсортировано по имени) ---");
-        TreeMap<String, Searchable> pythonResults = engine.search("Python");
-        System.out.println("Найдено уникальных имён: " + pythonResults.size());
-        for (Searchable item : pythonResults.values()) {
-            System.out.println("  - " + item.getContentType() + ": " + item.getName());
+        System.out.println("\n--- Поиск 'Python' (TreeSet, компаратор) ---");
+        TreeSet<Searchable> pythonResults = engine.search("Python");
+        System.out.println("Найдено результатов: " + pythonResults.size());
+        for (Searchable item : pythonResults) {
+            System.out.println("  - [" + item.getName().length() + " симв.] "
+                    + item.getContentType() + ": " + item.getName());
         }
 
-        // Сценарий 3: поиск несуществующего — пустая мапа
+        // Сценарий 3: поиск несуществующего — пустой TreeSet
         System.out.println("\n--- Поиск 'Kotlin' (нет результатов) ---");
-        TreeMap<String, Searchable> kotlinResults = engine.search("Kotlin");
-        System.out.println("Найдено уникальных имён: " + kotlinResults.size());
+        TreeSet<Searchable> kotlinResults = engine.search("Kotlin");
+        System.out.println("Найдено результатов: " + kotlinResults.size());
         if (kotlinResults.isEmpty()) {
             System.out.println("Ничего не найдено");
         }
@@ -150,7 +154,6 @@ public class Main {
 
         System.out.println("\n=== findBestMatch (поиск наиболее подходящего) ===\n");
 
-        // Сценарий 1: объект найден
         System.out.println("--- findBestMatch('Java') ---");
         try {
             Searchable best = engine.findBestMatch("Java");
@@ -159,7 +162,6 @@ public class Main {
             System.out.println("Ошибка: " + e.getMessage());
         }
 
-        // Сценарий 2: объект не найден — исключение
         System.out.println("\n--- findBestMatch('Kotlin') ---");
         try {
             Searchable best = engine.findBestMatch("Kotlin");
